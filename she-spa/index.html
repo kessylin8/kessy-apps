@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>她境 SPA 課程扣點小幫手</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <style>
+    /* 設計變數：莫蘭迪色系 */
+    :root {
+      --bg: #F4F1EC;          /* 暖米白背景 */
+      --card: #FAF8F5;        /* 卡片底色 */
+      --surface: #FFFFFF;     /* 輸入框與預覽底色 */
+      --border: #DDD7CE;      /* 柔和邊框 */
+      --sage: #7A8C7D;        /* 鼠尾草綠主色 */
+      --sage-dark: #5F7062;   /* 鼠尾草綠深色 */
+      --sage-soft: #E6ECE7;   /* 鼠尾草綠淺底 */
+      --rose: #B88D8D;        /* 霧玫瑰色 */
+      --rose-soft: #F3E9E9;   /* 霧玫瑰淺底 */
+      --ink: #3F3C38;         /* 主文字深暖灰 */
+      --muted: #7E7870;       /* 次要文字暖灰 */
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+      --shadow: 0 2px 10px rgba(63, 60, 56, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: var(--sage-soft);
+      color: var(--sage-dark);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 20px 16px 148px;
+      min-width: 0;
+    }
+
+    /* 頂部標題區 */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .header-copy {
+      min-width: 0;
+      flex: 1 1 260px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--sage-soft);
+      color: var(--sage-dark);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sage);
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 4vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .btn-reset {
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .btn-reset:hover {
+      color: var(--ink);
+      border-color: var(--sage);
+    }
+
+    .btn-reset:active {
+      transform: scale(0.97);
+    }
+
+    /* 卡片區塊 */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .section-gap {
+      margin-bottom: 20px;
+    }
+
+    /* 日期與備註 Grid（嚴格防溢出） */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    @media (min-width: 600px) {
+      .meta-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .container {
+        padding: 32px 24px 132px;
+      }
+      .card {
+        padding: 20px;
+      }
+    }
+
+    .field {
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .input-control {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .input-control:focus {
+      border-color: var(--sage);
+      box-shadow: 0 0 0 3px rgba(122, 140, 125, 0.2);
+    }
+
+    /* Safari / iOS 原生 date 欄位防出界修正 */
+    input[type="date"].input-control {
+      -webkit-appearance: none;
+      appearance: none;
+      min-inline-size: 0;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    input[type="date"]::-webkit-date-and-time-value {
+      text-align: left;
+    }
+
+    /* 課程列表標題 */
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .list-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .course-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 600px) {
+      .course-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    /* 課程卡片 */
+    .course-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+      min-width: 0;
+    }
+
+    .course-card:hover {
+      border-color: var(--sage);
+    }
+
+    .course-card.selected {
+      background: rgba(230, 236, 231, 0.72);
+      border-color: var(--sage);
+      box-shadow: 0 0 0 1px rgba(122, 140, 125, 0.28);
+    }
+
+    .course-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .course-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .course-checkbox {
+      width: 19px;
+      height: 19px;
+      margin: 2px 0 0;
+      accent-color: var(--sage);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .course-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .course-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .course-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .course-card.selected .course-tag {
+      background: var(--sage);
+      color: #FFFFFF;
+    }
+
+    /* 數量調整面板 */
+    .qty-panel {
+      display: none;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(122, 140, 125, 0.24);
+    }
+
+    .course-card.selected .qty-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .qty-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .qty-label strong {
+      color: var(--sage-dark);
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qty-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease;
+    }
+
+    .qty-btn:hover:not(:disabled) {
+      background: var(--bg);
+    }
+
+    .qty-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .qty-input {
+      width: 52px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+      -moz-appearance: textfield;
+    }
+
+    .qty-input::-webkit-inner-spin-button,
+    .qty-input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .qty-input:focus {
+      border-color: var(--sage);
+      box-shadow: 0 0 0 2px rgba(122, 140, 125, 0.2);
+    }
+
+    /* 預覽區 */
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .preview-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--muted);
+    }
+
+    .preview-badge.active {
+      background: var(--sage-soft);
+      color: var(--sage-dark);
+    }
+
+    .preview-box {
+      background: var(--surface);
+      border: 1px solid rgba(221, 215, 206, 0.85);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      min-height: 54px;
+      font-size: 14px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .preview-box.active {
+      color: var(--ink);
+    }
+
+    /* 底部固定統計列 */
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(250, 248, 245, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 18px rgba(63, 60, 56, 0.06);
+      z-index: 30;
+    }
+
+    .bottom-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .bottom-inner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 24px;
+      }
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      text-align: center;
+    }
+
+    @media (min-width: 640px) {
+      .stats-row {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        text-align: left;
+      }
+    }
+
+    .stat-item {
+      min-width: 0;
+    }
+
+    .stat-item + .stat-item {
+      border-left: 1px solid var(--border);
+      padding-left: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .stat-item + .stat-item {
+        padding-left: 20px;
+      }
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stat-accent {
+      color: var(--sage-dark);
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .btn-copy {
+      width: 100%;
+      padding: 11px 18px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--sage);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.18s ease, transform 0.12s ease;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 640px) {
+      .btn-copy {
+        width: auto;
+      }
+    }
+
+    .btn-copy:hover:not(:disabled) {
+      background: var(--sage-dark);
+    }
+
+    .btn-copy:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-copy:disabled {
+      background: var(--border);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 116px;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(63, 60, 56, 0.22);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, -4px);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <!-- 頂部標題區 -->
+    <header class="header">
+      <div class="header-copy">
+        <div class="status-badge">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>個人課程管理小幫手</span>
+        </div>
+        <h1>她境 SPA 課程扣點小幫手</h1>
+        <p class="subtitle">點擊課程勾選並輸入使用單位（1 單位 = 20 分鐘），一鍵產生登記文字</p>
+      </div>
+      <button id="resetBtn" type="button" class="btn-reset">重設選擇</button>
+    </header>
+
+    <!-- 日期與備註區 -->
+    <section class="card section-gap" aria-label="使用日期與備註">
+      <div class="meta-grid">
+        <div class="field">
+          <label for="usageDate" class="field-label">使用日期</label>
+          <input id="usageDate" type="date" class="input-control" />
+        </div>
+        <div class="field">
+          <label for="usageNote" class="field-label">備註（選填）</label>
+          <input
+            id="usageNote"
+            type="text"
+            class="input-control"
+            placeholder="例如：肩頸加強、美容師建議..."
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- 課程列表區 -->
+    <section class="section-gap" aria-label="課程項目">
+      <div class="list-header">
+        <h2 class="list-title">課程項目（共 <span id="courseCountText">0</span> 項）</h2>
+        <span>總剩餘：<strong id="initialTotalText">0</strong> 單位</span>
+      </div>
+      <div id="courseList" class="course-grid"></div>
+    </section>
+
+    <!-- 訊息預覽區 -->
+    <section class="card" aria-label="登記訊息預覽">
+      <div class="preview-header">
+        <span class="field-label" style="margin-bottom: 0;">登記訊息預覽</span>
+        <span id="previewBadge" class="preview-badge">尚未選擇</span>
+      </div>
+      <div id="messagePreview" class="preview-box">請先勾選上方至少一項課程。</div>
+    </section>
+  </main>
+
+  <!-- 底部固定統計列 -->
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <div class="stats-row">
+        <div class="stat-item">
+          <div class="stat-label">已選／扣除</div>
+          <div class="stat-value">
+            <span id="statItems">0</span> 項・<span id="statUnits" class="stat-accent">0</span> 單位
+          </div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">總時長</div>
+          <div class="stat-value">
+            <span id="statMinutes">0</span> 分 <span id="statHours" class="stat-sub">(0 hr)</span>
+          </div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">扣後總剩餘</div>
+          <div class="stat-value">
+            <span id="statRemaining">0</span> <span class="stat-sub">/ <span id="totalBaseText">0</span></span>
+          </div>
+        </div>
+      </div>
+      <button id="copyBtn" type="button" class="btn-copy" disabled>複製登記訊息</button>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="toast" role="status" aria-live="polite">已複製登記訊息</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const UNIT_MINUTES = 20;
+
+      // 範例假資料（不含真實個人堂數；後續可改為從 Google Sheets 動態讀取）
+      const courses = [
+        { id: 'sample-a', name: '範例課程 A', remaining: 10, selected: false, qty: 1 },
+        { id: 'sample-b', name: '範例課程 B', remaining: 5, selected: false, qty: 1 }
+      ];
+
+      const INITIAL_TOTAL_UNITS = courses.reduce((sum, item) => sum + item.remaining, 0);
+
+      // DOM 元素
+      const courseListEl = document.getElementById('courseList');
+      const usageDateEl = document.getElementById('usageDate');
+      const usageNoteEl = document.getElementById('usageNote');
+      const messagePreviewEl = document.getElementById('messagePreview');
+      const previewBadgeEl = document.getElementById('previewBadge');
+      const copyBtnEl = document.getElementById('copyBtn');
+      const resetBtnEl = document.getElementById('resetBtn');
+      const toastEl = document.getElementById('toast');
+
+      const statItemsEl = document.getElementById('statItems');
+      const statUnitsEl = document.getElementById('statUnits');
+      const statMinutesEl = document.getElementById('statMinutes');
+      const statHoursEl = document.getElementById('statHours');
+      const statRemainingEl = document.getElementById('statRemaining');
+      const initialTotalTextEl = document.getElementById('initialTotalText');
+      const totalBaseTextEl = document.getElementById('totalBaseText');
+      const courseCountTextEl = document.getElementById('courseCountText');
+
+      let toastTimer = null;
+
+      function getTodayLocalString() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function showToast(text) {
+        toastEl.textContent = text;
+        toastEl.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2100);
+      }
+
+      function renderCourses() {
+        courseListEl.innerHTML = '';
+
+        courses.forEach((course) => {
+          const card = document.createElement('div');
+          card.className = `course-card${course.selected ? ' selected' : ''}`;
+          card.dataset.id = course.id;
+
+          const top = document.createElement('div');
+          top.className = 'course-top';
+
+          const left = document.createElement('div');
+          left.className = 'course-left';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.className = 'course-checkbox';
+          checkbox.checked = course.selected;
+          checkbox.setAttribute('aria-label', `勾選 ${course.name}`);
+
+          const textWrap = document.createElement('div');
+          const nameDiv = document.createElement('div');
+          nameDiv.className = 'course-name';
+          nameDiv.textContent = course.name;
+
+          const metaDiv = document.createElement('div');
+          metaDiv.className = 'course-meta';
+          metaDiv.textContent = `剩餘 ${course.remaining} 單位（${course.remaining * UNIT_MINUTES} 分）`;
+
+          textWrap.appendChild(nameDiv);
+          textWrap.appendChild(metaDiv);
+
+          left.appendChild(checkbox);
+          left.appendChild(textWrap);
+
+          const tag = document.createElement('span');
+          tag.className = 'course-tag';
+          tag.textContent = course.selected ? '已選' : '20分/單位';
+
+          top.appendChild(left);
+          top.appendChild(tag);
+
+          const panel = document.createElement('div');
+          panel.className = 'qty-panel';
+
+          const qtyLabel = document.createElement('span');
+          qtyLabel.className = 'qty-label';
+          qtyLabel.innerHTML = `使用單位 <strong id="submin-${course.id}">（${course.qty * UNIT_MINUTES} 分）</strong>`;
+
+          const controls = document.createElement('div');
+          controls.className = 'qty-controls';
+
+          const decBtn = document.createElement('button');
+          decBtn.type = 'button';
+          decBtn.className = 'qty-btn';
+          decBtn.textContent = '−';
+          decBtn.disabled = course.qty <= 1;
+          decBtn.setAttribute('aria-label', `減少 ${course.name} 單位`);
+
+          const qtyInput = document.createElement('input');
+          qtyInput.type = 'number';
+          qtyInput.className = 'qty-input';
+          qtyInput.min = '1';
+          qtyInput.max = String(course.remaining);
+          qtyInput.value = String(course.qty);
+          qtyInput.setAttribute('aria-label', `${course.name} 使用單位數`);
+
+          const incBtn = document.createElement('button');
+          incBtn.type = 'button';
+          incBtn.className = 'qty-btn';
+          incBtn.textContent = '＋';
+          incBtn.disabled = course.qty >= course.remaining;
+          incBtn.setAttribute('aria-label', `增加 ${course.name} 單位`);
+
+          controls.appendChild(decBtn);
+          controls.appendChild(qtyInput);
+          controls.appendChild(incBtn);
+
+          panel.appendChild(qtyLabel);
+          panel.appendChild(controls);
+
+          card.appendChild(top);
+          card.appendChild(panel);
+
+          card.addEventListener('click', (event) => {
+            if (event.target.closest('.qty-controls')) return;
+            const nextSelected = event.target === checkbox ? checkbox.checked : !course.selected;
+            course.selected = nextSelected;
+            if (nextSelected && (course.qty < 1 || course.qty > course.remaining)) {
+              course.qty = 1;
+            }
+            renderCourses();
+            updateSummary();
+          });
+
+          decBtn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            course.qty = Math.max(1, course.qty - 1);
+            renderCourses();
+            updateSummary();
+          });
+
+          incBtn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            course.qty = Math.min(course.remaining, course.qty + 1);
+            renderCourses();
+            updateSummary();
+          });
+
+          qtyInput.addEventListener('click', (event) => event.stopPropagation());
+          qtyInput.addEventListener('input', () => {
+            const parsed = parseInt(qtyInput.value, 10);
+            if (Number.isNaN(parsed)) return;
+            course.qty = Math.max(1, Math.min(course.remaining, parsed));
+            const subEl = document.getElementById(`submin-${course.id}`);
+            if (subEl) subEl.textContent = `（${course.qty * UNIT_MINUTES} 分）`;
+            updateSummary();
+          });
+          qtyInput.addEventListener('blur', () => {
+            let parsed = parseInt(qtyInput.value, 10);
+            if (Number.isNaN(parsed) || parsed < 1) parsed = 1;
+            if (parsed > course.remaining) parsed = course.remaining;
+            course.qty = parsed;
+            renderCourses();
+            updateSummary();
+          });
+
+          courseListEl.appendChild(card);
+        });
+      }
+
+      function buildMessage() {
+        const selected = courses.filter((c) => c.selected);
+        if (selected.length === 0) return '';
+
+        const dateStr = usageDateEl.value || getTodayLocalString();
+        const noteStr = usageNoteEl.value.trim();
+        const itemsText = selected
+          .map((c) => `${c.name} ${c.qty} 單位（${c.qty * UNIT_MINUTES} 分）`)
+          .join('、');
+
+        let msg = `${dateStr} 她境 SPA 使用：${itemsText}`;
+        if (noteStr) {
+          msg += `；備註：${noteStr}`;
+        }
+        return msg;
+      }
+
+      function updateSummary() {
+        const selected = courses.filter((c) => c.selected);
+        const itemCount = selected.length;
+        const totalUnits = selected.reduce((sum, c) => sum + c.qty, 0);
+        const totalMinutes = totalUnits * UNIT_MINUTES;
+        const hours = (totalMinutes / 60).toFixed(totalMinutes % 60 === 0 ? 0 : 1);
+        const remainingTotal = Math.max(0, INITIAL_TOTAL_UNITS - totalUnits);
+
+        statItemsEl.textContent = String(itemCount);
+        statUnitsEl.textContent = String(totalUnits);
+        statMinutesEl.textContent = String(totalMinutes);
+        statHoursEl.textContent = `(${hours} hr)`;
+        statRemainingEl.textContent = String(remainingTotal);
+
+        const message = buildMessage();
+        if (message) {
+          messagePreviewEl.textContent = message;
+          messagePreviewEl.classList.add('active');
+          previewBadgeEl.textContent = `共 ${itemCount} 項・${totalUnits} 單位`;
+          previewBadgeEl.classList.add('active');
+          copyBtnEl.disabled = false;
+        } else {
+          messagePreviewEl.textContent = '請先勾選上方至少一項課程。';
+          messagePreviewEl.classList.remove('active');
+          previewBadgeEl.textContent = '尚未選擇';
+          previewBadgeEl.classList.remove('active');
+          copyBtnEl.disabled = true;
+        }
+      }
+
+      async function copyMessage() {
+        const message = buildMessage();
+        if (!message) return;
+
+        let copied = false;
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = message;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.left = '-9999px';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          textarea.setSelectionRange(0, textarea.value.length);
+          copied = document.execCommand('copy');
+          document.body.removeChild(textarea);
+        } catch (e) {
+          copied = false;
+        }
+
+        if (!copied && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(message);
+            copied = true;
+          } catch (e) {
+            copied = false;
+          }
+        }
+
+        if (copied) {
+          showToast('已複製登記訊息，可直接貼上！');
+        } else {
+          showToast('複製受限，請手動選取預覽文字複製');
+        }
+      }
+
+      function resetAll() {
+        courses.forEach((c) => {
+          c.selected = false;
+          c.qty = 1;
+        });
+        usageDateEl.value = getTodayLocalString();
+        usageNoteEl.value = '';
+        renderCourses();
+        updateSummary();
+        showToast('已重設所有選擇');
+      }
+
+      copyBtnEl.addEventListener('click', copyMessage);
+      resetBtnEl.addEventListener('click', resetAll);
+      usageDateEl.addEventListener('change', updateSummary);
+      usageNoteEl.addEventListener('input', updateSummary);
+
+      function init() {
+        if (!usageDateEl.value) {
+          usageDateEl.value = getTodayLocalString();
+        }
+        courseCountTextEl.textContent = String(courses.length);
+        initialTotalTextEl.textContent = String(INITIAL_TOTAL_UNITS);
+        totalBaseTextEl.textContent = String(INITIAL_TOTAL_UNITS);
+        renderCourses();
+        updateSummary();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
