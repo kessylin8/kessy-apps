@@ -932,11 +932,24 @@
         if (closeOpenRow && !e.target.closest('.log-row')) closeOpenRow();
       });
 
+      // 寫入後：Apps Script 有回傳最新資料就直接用，沒有才再讀一次
+      async function showLatest(url, data) {
+        if (!Array.isArray(data.courses)) return loadFromSheet(url);
+        loadSeq++; // 讓較舊的讀取結果作廢
+        isStale = false;
+        applyData(data);
+        writeCache(url, data);
+        statusBadgeEl.classList.add('linked');
+        statusLabelTextEl.textContent = data.statusLabel || '已連線至你的 Google 試算表';
+      }
+
       async function deleteLog(log, btn) {
         const url = getSavedUrl();
         if (!url) return;
         btn.disabled = true;
         btn.textContent = '刪除中…';
+        isStale = true;
+        updateSummary();
         try {
           const res = await fetch(url, {
             method: 'POST',
@@ -945,7 +958,7 @@
           });
           const data = await res.json();
           if (!data.ok) throw new Error(data.error);
-          await loadFromSheet(url);
+          await showLatest(url, data);
           showToast('已刪除，請確認剩餘堂數');
         } catch (err) {
           await loadFromSheet(url);
@@ -996,6 +1009,7 @@
         if (Date.now() - syncArmedAt < 400) return; // 避免連點兩下直接送出
         disarmSync();
 
+        isStale = true;
         syncBtnEl.disabled = true;
         syncBtnEl.textContent = '寫入中...';
         try {
@@ -1013,10 +1027,12 @@
           if (!data.ok) throw new Error('寫入失敗');
 
           usageNoteEl.value = '';
+          courses.forEach((c) => { c.selected = false; c.qty = 1; }); // 清掉勾選，避免重複扣
+          await showLatest(url, data);
           showToast('扣點成功，已寫入你的試算表！');
-          await loadFromSheet(url);
         } catch (err) {
-          showToast('寫入失敗，請檢查網路或 API 權限');
+          await loadFromSheet(url);
+          showToast('寫入結果未確認，請先查看紀錄再試');
         } finally {
           syncBtnEl.textContent = '扣點並記錄';
         }

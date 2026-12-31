@@ -9,6 +9,11 @@ function doGet(e) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
   if (!sheet) return jsonResponse({ ok: false, error: '找不到「她境 SPA」分頁' });
 
+  return jsonResponse(buildData(sheet));
+}
+
+// 整理課程和最近紀錄，讀取和寫入後都用這個
+function buildData(sheet) {
   const data = sheet.getDataRange().getValues();
   let statusLabel = '備孕期間暫停使用（無使用期限）';
   let unitMinutes = 20;
@@ -44,13 +49,13 @@ function doGet(e) {
     }
   }
 
-  return jsonResponse({
+  return {
     ok: true,
     statusLabel: statusLabel,
     unitMinutes: unitMinutes,
     courses: courses,
     logs: getLogs(sheet).slice(-10).reverse()
-  });
+  };
 }
 
 function doPost(e) {
@@ -78,7 +83,7 @@ function doPost(e) {
       ]]);
       SpreadsheetApp.flush();
     });
-    return jsonResponse({ ok: true });
+    return jsonResponse(buildData(sheet));
   } finally {
     lock.releaseLock();
   }
@@ -115,7 +120,8 @@ function deleteLog(sheet, head, payload) {
   const trash = ss.getSheetByName(TRASH_NAME) || ss.insertSheet(TRASH_NAME);
   trash.appendRow([new Date()].concat(found.values));
   sheet.getRange(found.row, head.col + 1, 1, 5).clearContent();
-  return jsonResponse({ ok: true });
+  SpreadsheetApp.flush(); // 讓剩餘堂數公式先算好
+  return jsonResponse(buildData(sheet));
 }
 
 function jsonResponse(obj) {
