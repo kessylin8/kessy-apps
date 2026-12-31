@@ -438,6 +438,24 @@
     }
 
     .toast.show { opacity: 1; transform: translate(-50%, -4px); }
+
+    /* 紀錄清單：左滑刪除 */
+    .log-hint { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+    .log-row { position: relative; overflow: hidden; border-top: 1px solid var(--border); }
+    .log-content {
+      position: relative; z-index: 1; background: var(--card);
+      padding: 14px 2px; font-size: 14px; touch-action: pan-y;
+      user-select: none; -webkit-user-select: none;
+      transition: transform 0.2s ease;
+    }
+    .log-row.open .log-content { transform: translateX(-96px); padding-left: 98px; }
+    .log-delete {
+      position: absolute; top: 0; right: 0; bottom: 0; width: 96px;
+      border: 0; background: #C0605A; color: #FFFFFF;
+      font-size: 14px; font-weight: 700; cursor: pointer; visibility: hidden;
+    }
+    .log-row.open .log-delete, .log-row.dragging .log-delete { visibility: visible; }
+    .log-delete.armed { background: #8E2F2A; }
   </style>
 </head>
 <body>
@@ -496,12 +514,10 @@
       <div id="courseList" class="course-grid"></div>
     </section>
 
-    <section class="card" aria-label="登記訊息預覽">
-      <div class="preview-header">
-        <span class="field-label" style="margin-bottom: 0;">登記訊息預覽</span>
-        <span id="previewBadge" class="preview-badge">尚未選擇</span>
-      </div>
-      <div id="messagePreview" class="preview-box">請先勾選上方至少一項課程。</div>
+    <section class="card" aria-label="最近紀錄" style="margin-top: 16px;">
+      <span class="field-label">最近紀錄（最多 10 筆）</span>
+      <p class="log-hint">左滑可刪除</p>
+      <div id="logList">綁定試算表後會顯示紀錄。</div>
     </section>
   </main>
 
@@ -522,7 +538,6 @@
         </div>
       </div>
       <div class="bottom-btns">
-        <button id="copyBtn" type="button" class="btn-copy" disabled>複製文字</button>
         <button id="syncBtn" type="button" class="btn-sync" disabled>扣點並記錄</button>
       </div>
     </div>
@@ -557,9 +572,6 @@
       const courseListEl = document.getElementById('courseList');
       const usageDateEl = document.getElementById('usageDate');
       const usageNoteEl = document.getElementById('usageNote');
-      const messagePreviewEl = document.getElementById('messagePreview');
-      const previewBadgeEl = document.getElementById('previewBadge');
-      const copyBtnEl = document.getElementById('copyBtn');
       const syncBtnEl = document.getElementById('syncBtn');
       const resetBtnEl = document.getElementById('resetBtn');
       const toastEl = document.getElementById('toast');
@@ -597,6 +609,7 @@
           unitMinutes = 20;
           statusBadgeEl.classList.remove('linked');
           statusLabelTextEl.textContent = '尚未綁定試算表（範例模式）';
+          renderLogs([], '綁定試算表後會顯示紀錄。');
           updateUI();
           return;
         }
@@ -619,10 +632,13 @@
           statusBadgeEl.classList.add('linked');
           statusLabelTextEl.textContent = data.statusLabel || '已連線至你的 Google 試算表';
           updateUI();
+          if (Array.isArray(data.logs)) renderLogs(data.logs, '目前沒有紀錄。');
+          else renderLogs([], '請先更新 Apps Script 才能顯示紀錄。');
           showToast('已同步最新課程堂數！');
         } catch (err) {
           statusBadgeEl.classList.remove('linked');
           statusLabelTextEl.textContent = '連線失敗，請檢查 /exec 網址與部署權限';
+          renderLogs([], '讀不到紀錄。');
           showToast('讀取試算表失敗，請確認網址');
         }
       }
@@ -748,13 +764,122 @@
         });
       }
 
-      function buildMessage() {
-        const selected = courses.filter((c) => c.selected);
-        if (selected.length === 0) return '';
-        const dateStr = usageDateEl.value || getTodayLocalString();
-        const noteStr = usageNoteEl.value.trim();
-        const itemsText = selected.map((c) => `${c.name} ${c.qty} 單位（${c.qty * unitMinutes} 分）`).join('、');
-        return `${dateStr} 她境 SPA 使用：${itemsText}${noteStr ? `；備註：${noteStr}` : ''}`;
+      const logListEl = document.getElementById('logList');
+      let closeOpenRow = null;
+
+      function renderLogs(logs, message) {
+        closeOpenRow = null;
+        logListEl.textContent = logs.length ? '' : message;
+        logs.forEach((log) => logListEl.appendChild(createLogRow(log)));
+      }
+
+      function createLogRow(log) {
+        const row = document.createElement('div');
+        row.className = 'log-row';
+        const content = document.createElement('div');
+        content.className = 'log-content';
+        const [date, name, qty] = log.values;
+        content.textContent = `${date}　${name}　${qty} 單位`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'log-delete';
+        btn.textContent = '刪除';
+        row.append(btn, content);
+
+        let startX = null;
+        let startY = 0;
+        let offset = 0;
+        let timer = null;
+
+        function close() {
+          if (btn.disabled) return;
+          clearTimeout(timer);
+          row.classList.remove('open');
+          btn.classList.remove('armed');
+          btn.textContent = '刪除';
+        }
+
+        // 3 秒沒有動作就收起來
+        function armTimer() {
+          clearTimeout(timer);
+          timer = setTimeout(close, 3000);
+        }
+
+        content.addEventListener('pointerdown', (e) => {
+          if (closeOpenRow && closeOpenRow !== close) closeOpenRow();
+          startX = e.clientX;
+          startY = e.clientY;
+          offset = row.classList.contains('open') ? -96 : 0;
+          content.setPointerCapture(e.pointerId);
+        });
+
+        content.addEventListener('pointermove', (e) => {
+          if (startX === null) return;
+          const dx = e.clientX - startX;
+          if (!row.classList.contains('dragging')) {
+            if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - startY)) return;
+            row.classList.add('dragging');
+            content.style.transition = 'none';
+          }
+          content.style.transform = `translateX(${Math.max(-96, Math.min(0, offset + dx))}px)`;
+        });
+
+        function end(e) {
+          if (startX === null) return;
+          const moved = row.classList.contains('dragging');
+          const x = offset + (e.clientX - startX);
+          startX = null;
+          row.classList.remove('dragging');
+          content.style.transition = '';
+          content.style.transform = '';
+          if (moved && e.type === 'pointerup' && x < -48) {
+            row.classList.add('open');
+            closeOpenRow = close;
+            armTimer();
+          } else if (moved || row.classList.contains('open')) {
+            close();
+          }
+        }
+        content.addEventListener('pointerup', end);
+        content.addEventListener('pointercancel', end);
+
+        // 第一次點：變成「確認刪除」；第二次點：真的刪除
+        btn.addEventListener('click', () => {
+          if (!btn.classList.contains('armed')) {
+            btn.classList.add('armed');
+            btn.textContent = '確認刪除';
+            armTimer();
+            return;
+          }
+          clearTimeout(timer);
+          deleteLog(log, btn);
+        });
+        return row;
+      }
+
+      document.addEventListener('pointerdown', (e) => {
+        if (closeOpenRow && !e.target.closest('.log-row')) closeOpenRow();
+      });
+
+      async function deleteLog(log, btn) {
+        const url = getSavedUrl();
+        if (!url) return;
+        btn.disabled = true;
+        btn.textContent = '刪除中…';
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'delete', row: log.row, values: log.values })
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error);
+          await loadFromSheet(url);
+          showToast('已刪除，請確認剩餘堂數');
+        } catch (err) {
+          await loadFromSheet(url);
+          showToast('刪除結果未確認，請查看紀錄後再試');
+        }
       }
 
       function updateSummary() {
@@ -769,40 +894,16 @@
         statHoursEl.textContent = `(${hours} hr)`;
         statRemainingEl.textContent = String(Math.max(0, initialTotalUnits - totalUnits));
 
-        const msg = buildMessage();
-        const hasUrl = Boolean(getSavedUrl());
-        if (msg) {
-          messagePreviewEl.textContent = msg;
-          messagePreviewEl.classList.add('active');
-          previewBadgeEl.textContent = `共 ${selected.length} 項・${totalUnits} 單位`;
-          previewBadgeEl.classList.add('active');
-          copyBtnEl.disabled = false;
-          syncBtnEl.disabled = !hasUrl;
-        } else {
-          messagePreviewEl.textContent = '請先勾選上方至少一項課程。';
-          messagePreviewEl.classList.remove('active');
-          previewBadgeEl.textContent = '尚未選擇';
-          previewBadgeEl.classList.remove('active');
-          copyBtnEl.disabled = true;
-          syncBtnEl.disabled = true;
-        }
-      }
-
-      async function copyMessage() {
-        const message = buildMessage();
-        if (!message) return;
-        try {
-          await navigator.clipboard.writeText(message);
-          showToast('已複製登記訊息！');
-        } catch (e) {
-          showToast('複製受限，請手動選取預覽文字複製');
-        }
+        syncBtnEl.disabled = selected.length === 0 || !getSavedUrl();
       }
 
       async function submitToSheet() {
         const url = getSavedUrl();
         const selected = courses.filter((c) => c.selected);
         if (!url || selected.length === 0) return;
+
+        const summary = selected.map((c) => `${c.name} ${c.qty} 單位`).join('、');
+        if (!confirm(`確定扣點？\n${usageDateEl.value || getTodayLocalString()}　${summary}`)) return;
 
         syncBtnEl.disabled = true;
         syncBtnEl.textContent = '寫入中...';
@@ -854,7 +955,6 @@
         showToast('已清除綁定，切換回範例模式');
       });
 
-      copyBtnEl.addEventListener('click', copyMessage);
       syncBtnEl.addEventListener('click', submitToSheet);
       resetBtnEl.addEventListener('click', () => {
         courses.forEach((c) => { c.selected = false; c.qty = 1; });
@@ -874,6 +974,11 @@
         updateUI();
       }
     })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(console.error);
+    }
   </script>
 </body>
 </html>
