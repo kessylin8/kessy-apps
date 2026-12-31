@@ -456,6 +456,19 @@
     }
     .log-row.open .log-delete, .log-row.dragging .log-delete { visibility: visible; }
     .log-delete.armed { background: #8E2F2A; }
+
+    /* 隱藏數字框的小箭頭 */
+    .qty-input { -moz-appearance: textfield; }
+    .qty-input::-webkit-inner-spin-button,
+    .qty-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    /* iPhone 日期欄防止超出框 */
+    input[type="date"].input-control {
+      -webkit-appearance: none; appearance: none;
+      min-inline-size: 0; width: 100%; max-width: 100%;
+    }
+    input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+    .btn-sync.armed, .btn-sync.armed:hover:not(:disabled) { background: #8F6464; }
   </style>
 </head>
 <body>
@@ -627,7 +640,7 @@
             remaining: Number(c.remaining) || 0,
             selected: false,
             qty: 1
-          }));
+          })).filter((c) => c.remaining > 0); // 剩 0 單位的課程不顯示
 
           statusBadgeEl.classList.add('linked');
           statusLabelTextEl.textContent = data.statusLabel || '已連線至你的 Google 試算表';
@@ -760,6 +773,20 @@
             }
           });
 
+          // 離開輸入框時，把數量修正在 1 到剩餘堂數之間
+          qtyInput.addEventListener('blur', () => {
+            let parsed = parseInt(qtyInput.value, 10);
+            if (Number.isNaN(parsed) || parsed < 1) parsed = 1;
+            if (parsed > course.remaining) parsed = Math.max(1, course.remaining);
+            course.qty = parsed;
+            qtyInput.value = String(parsed);
+            decBtn.disabled = parsed <= 1;
+            incBtn.disabled = parsed >= course.remaining;
+            const subEl = document.getElementById(`submin-${course.id}`);
+            if (subEl) subEl.textContent = `（${parsed * unitMinutes} 分）`;
+            updateSummary();
+          });
+
           courseListEl.appendChild(card);
         });
       }
@@ -882,7 +909,19 @@
         }
       }
 
+      let syncArmedAt = 0;
+      let syncTimer = null;
+
+      function disarmSync() {
+        if (!syncArmedAt) return;
+        syncArmedAt = 0;
+        clearTimeout(syncTimer);
+        syncBtnEl.textContent = '扣點並記錄';
+        syncBtnEl.classList.remove('armed');
+      }
+
       function updateSummary() {
+        disarmSync(); // 選擇或日期有變動，就要重新確認
         const selected = courses.filter((c) => c.selected);
         const totalUnits = selected.reduce((sum, c) => sum + c.qty, 0);
         const totalMinutes = totalUnits * unitMinutes;
@@ -902,8 +941,16 @@
         const selected = courses.filter((c) => c.selected);
         if (!url || selected.length === 0) return;
 
-        const summary = selected.map((c) => `${c.name} ${c.qty} 單位`).join('、');
-        if (!confirm(`確定扣點？\n${usageDateEl.value || getTodayLocalString()}　${summary}`)) return;
+        // 第一次點：變成「確認扣點」；第二次點：真的寫入
+        if (!syncArmedAt) {
+          syncArmedAt = Date.now();
+          syncBtnEl.textContent = '確認扣點';
+          syncBtnEl.classList.add('armed');
+          syncTimer = setTimeout(disarmSync, 3000);
+          return;
+        }
+        if (Date.now() - syncArmedAt < 400) return; // 避免連點兩下直接送出
+        disarmSync();
 
         syncBtnEl.disabled = true;
         syncBtnEl.textContent = '寫入中...';
