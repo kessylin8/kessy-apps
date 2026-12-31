@@ -9,28 +9,25 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <style>
-    /* 設計變數：莫蘭迪色系 */
     :root {
-      --bg: #F4F1EC;          /* 暖米白背景 */
-      --card: #FAF8F5;        /* 卡片底色 */
-      --surface: #FFFFFF;     /* 輸入框與預覽底色 */
-      --border: #DDD7CE;      /* 柔和邊框 */
-      --sage: #7A8C7D;        /* 鼠尾草綠主色 */
-      --sage-dark: #5F7062;   /* 鼠尾草綠深色 */
-      --sage-soft: #E6ECE7;   /* 鼠尾草綠淺底 */
-      --rose: #B88D8D;        /* 霧玫瑰色 */
-      --rose-soft: #F3E9E9;   /* 霧玫瑰淺底 */
-      --ink: #3F3C38;         /* 主文字深暖灰 */
-      --muted: #7E7870;       /* 次要文字暖灰 */
+      --bg: #F4F1EC;
+      --card: #FAF8F5;
+      --surface: #FFFFFF;
+      --border: #DDD7CE;
+      --sage: #7A8C7D;
+      --sage-dark: #5F7062;
+      --sage-soft: #E6ECE7;
+      --rose: #B88D8D;
+      --rose-soft: #F3E9E9;
+      --ink: #3F3C38;
+      --muted: #7E7870;
       --radius-lg: 18px;
       --radius-md: 12px;
       --radius-pill: 999px;
       --shadow: 0 2px 10px rgba(63, 60, 56, 0.05);
     }
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
+    *, *::before, *::after { box-sizing: border-box; }
 
     html, body {
       margin: 0;
@@ -43,11 +40,6 @@
       overflow-x: hidden;
     }
 
-    ::selection {
-      background: var(--sage-soft);
-      color: var(--sage-dark);
-    }
-
     .container {
       width: 100%;
       max-width: 760px;
@@ -56,7 +48,6 @@
       min-width: 0;
     }
 
-    /* 頂部標題區 */
     .header {
       display: flex;
       flex-wrap: wrap;
@@ -66,9 +57,12 @@
       margin-bottom: 20px;
     }
 
-    .header-copy {
-      min-width: 0;
-      flex: 1 1 260px;
+    .header-copy { min-width: 0; flex: 1 1 240px; }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .status-badge {
@@ -84,6 +78,11 @@
       margin-bottom: 8px;
     }
 
+    .status-badge.linked {
+      background: var(--rose-soft);
+      color: #8F6464;
+    }
+
     .status-dot {
       width: 7px;
       height: 7px;
@@ -91,6 +90,8 @@
       background: var(--sage);
       flex-shrink: 0;
     }
+
+    .status-badge.linked .status-dot { background: var(--rose); }
 
     h1 {
       margin: 0;
@@ -105,29 +106,20 @@
       color: var(--muted);
     }
 
-    .btn-reset {
-      padding: 9px 14px;
+    .btn-secondary {
+      padding: 8px 12px;
       border-radius: var(--radius-md);
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--muted);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.18s ease;
-      flex-shrink: 0;
     }
 
-    .btn-reset:hover {
-      color: var(--ink);
-      border-color: var(--sage);
-    }
+    .btn-secondary:hover { color: var(--ink); border-color: var(--sage); }
 
-    .btn-reset:active {
-      transform: scale(0.97);
-    }
-
-    /* 卡片區塊 */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -138,11 +130,27 @@
       overflow: hidden;
     }
 
-    .section-gap {
-      margin-bottom: 20px;
+    .section-gap { margin-bottom: 20px; }
+
+    /* 綁定設定面板 */
+    .settings-panel { display: none; margin-bottom: 20px; }
+    .settings-panel.open { display: block; }
+    .settings-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .settings-row .input-control { flex: 1 1 220px; }
+
+    .btn-save {
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--sage);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
-    /* 日期與備註 Grid（嚴格防溢出） */
+    .btn-save:hover { background: var(--sage-dark); }
+
     .meta-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -151,21 +159,12 @@
     }
 
     @media (min-width: 600px) {
-      .meta-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .container {
-        padding: 32px 24px 132px;
-      }
-      .card {
-        padding: 20px;
-      }
+      .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .container { padding: 32px 24px 132px; }
+      .card { padding: 20px; }
     }
 
-    .field {
-      min-width: 0;
-      overflow: hidden;
-    }
+    .field { min-width: 0; overflow: hidden; }
 
     .field-label {
       display: block;
@@ -190,7 +189,6 @@
       font-size: 14px;
       font-family: inherit;
       outline: none;
-      transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
     .input-control:focus {
@@ -198,20 +196,12 @@
       box-shadow: 0 0 0 3px rgba(122, 140, 125, 0.2);
     }
 
-    /* Safari / iOS 原生 date 欄位防出界修正 */
     input[type="date"].input-control {
       -webkit-appearance: none;
       appearance: none;
       min-inline-size: 0;
-      width: 100%;
-      max-width: 100%;
     }
 
-    input[type="date"]::-webkit-date-and-time-value {
-      text-align: left;
-    }
-
-    /* 課程列表標題 */
     .list-header {
       display: flex;
       align-items: center;
@@ -223,12 +213,7 @@
       color: var(--muted);
     }
 
-    .list-title {
-      margin: 0;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--ink);
-    }
+    .list-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
 
     .course-grid {
       display: grid;
@@ -237,13 +222,9 @@
     }
 
     @media (min-width: 600px) {
-      .course-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-      }
+      .course-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     }
 
-    /* 課程卡片 */
     .course-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -252,13 +233,11 @@
       box-shadow: var(--shadow);
       cursor: pointer;
       user-select: none;
-      transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+      transition: all 0.18s ease;
       min-width: 0;
     }
 
-    .course-card:hover {
-      border-color: var(--sage);
-    }
+    .course-card:hover { border-color: var(--sage); }
 
     .course-card.selected {
       background: rgba(230, 236, 231, 0.72);
@@ -273,34 +252,10 @@
       gap: 10px;
     }
 
-    .course-left {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .course-checkbox {
-      width: 19px;
-      height: 19px;
-      margin: 2px 0 0;
-      accent-color: var(--sage);
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .course-name {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--ink);
-      line-height: 1.35;
-    }
-
-    .course-meta {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    .course-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+    .course-checkbox { width: 19px; height: 19px; margin: 2px 0 0; accent-color: var(--sage); cursor: pointer; flex-shrink: 0; }
+    .course-name { font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+    .course-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
     .course-tag {
       font-size: 11px;
@@ -313,12 +268,8 @@
       flex-shrink: 0;
     }
 
-    .course-card.selected .course-tag {
-      background: var(--sage);
-      color: #FFFFFF;
-    }
+    .course-card.selected .course-tag { background: var(--sage); color: #FFFFFF; }
 
-    /* 數量調整面板 */
     .qty-panel {
       display: none;
       margin-top: 12px;
@@ -333,21 +284,9 @@
       gap: 8px;
     }
 
-    .qty-label {
-      font-size: 12px;
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .qty-label strong {
-      color: var(--sage-dark);
-    }
-
-    .qty-controls {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
+    .qty-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .qty-label strong { color: var(--sage-dark); }
+    .qty-controls { display: flex; align-items: center; gap: 6px; }
 
     .qty-btn {
       width: 34px;
@@ -362,17 +301,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: background-color 0.15s ease;
     }
 
-    .qty-btn:hover:not(:disabled) {
-      background: var(--bg);
-    }
-
-    .qty-btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
+    .qty-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
     .qty-input {
       width: 52px;
@@ -385,21 +316,8 @@
       font-size: 14px;
       font-weight: 700;
       outline: none;
-      -moz-appearance: textfield;
     }
 
-    .qty-input::-webkit-inner-spin-button,
-    .qty-input::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-
-    .qty-input:focus {
-      border-color: var(--sage);
-      box-shadow: 0 0 0 2px rgba(122, 140, 125, 0.2);
-    }
-
-    /* 預覽區 */
     .preview-header {
       display: flex;
       align-items: center;
@@ -417,10 +335,7 @@
       color: var(--muted);
     }
 
-    .preview-badge.active {
-      background: var(--sage-soft);
-      color: var(--sage-dark);
-    }
+    .preview-badge.active { background: var(--sage-soft); color: var(--sage-dark); }
 
     .preview-box {
       background: var(--surface);
@@ -433,11 +348,8 @@
       word-break: break-word;
     }
 
-    .preview-box.active {
-      color: var(--ink);
-    }
+    .preview-box.active { color: var(--ink); }
 
-    /* 底部固定統計列 */
     .bottom-bar {
       position: fixed;
       left: 0;
@@ -476,85 +388,36 @@
     }
 
     @media (min-width: 640px) {
-      .stats-row {
-        display: flex;
-        align-items: center;
-        gap: 20px;
-        text-align: left;
-      }
+      .stats-row { display: flex; align-items: center; gap: 20px; text-align: left; }
     }
 
-    .stat-item {
-      min-width: 0;
-    }
+    .stat-item { min-width: 0; }
+    .stat-item + .stat-item { border-left: 1px solid var(--border); padding-left: 8px; }
+    @media (min-width: 640px) { .stat-item + .stat-item { padding-left: 20px; } }
 
-    .stat-item + .stat-item {
-      border-left: 1px solid var(--border);
-      padding-left: 8px;
-    }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-value { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .stat-accent { color: var(--sage-dark); }
+    .stat-sub { font-size: 12px; font-weight: 400; color: var(--muted); }
 
-    @media (min-width: 640px) {
-      .stat-item + .stat-item {
-        padding-left: 20px;
-      }
-    }
+    .bottom-btns { display: flex; gap: 8px; }
 
-    .stat-label {
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .stat-value {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--ink);
-    }
-
-    .stat-accent {
-      color: var(--sage-dark);
-    }
-
-    .stat-sub {
-      font-size: 12px;
-      font-weight: 400;
-      color: var(--muted);
-    }
-
-    .btn-copy {
-      width: 100%;
-      padding: 11px 18px;
+    .btn-copy, .btn-sync {
+      flex: 1;
+      padding: 11px 16px;
       border-radius: var(--radius-md);
       border: none;
-      background: var(--sage);
-      color: #FFFFFF;
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      transition: background-color 0.18s ease, transform 0.12s ease;
-      flex-shrink: 0;
+      white-space: nowrap;
     }
 
-    @media (min-width: 640px) {
-      .btn-copy {
-        width: auto;
-      }
-    }
+    .btn-copy { background: var(--bg); color: var(--ink); border: 1px solid var(--border); }
+    .btn-sync { background: var(--sage); color: #FFFFFF; }
+    .btn-sync:hover:not(:disabled) { background: var(--sage-dark); }
+    .btn-copy:disabled, .btn-sync:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .btn-copy:hover:not(:disabled) {
-      background: var(--sage-dark);
-    }
-
-    .btn-copy:active:not(:disabled) {
-      transform: scale(0.98);
-    }
-
-    .btn-copy:disabled {
-      background: var(--border);
-      color: var(--muted);
-      cursor: not-allowed;
-    }
-
-    /* Toast 提示 */
     .toast {
       position: fixed;
       left: 50%;
@@ -574,28 +437,44 @@
       white-space: nowrap;
     }
 
-    .toast.show {
-      opacity: 1;
-      transform: translate(-50%, -4px);
-    }
+    .toast.show { opacity: 1; transform: translate(-50%, -4px); }
   </style>
 </head>
 <body>
   <main class="container">
-    <!-- 頂部標題區 -->
     <header class="header">
       <div class="header-copy">
-        <div class="status-badge">
+        <div id="statusBadge" class="status-badge">
           <span class="status-dot" aria-hidden="true"></span>
-          <span>個人課程管理小幫手</span>
+          <span id="statusLabelText">尚未綁定試算表（範例模式）</span>
         </div>
         <h1>她境 SPA 課程扣點小幫手</h1>
-        <p class="subtitle">點擊課程勾選並輸入使用單位（1 單位 = 20 分鐘），一鍵產生登記文字</p>
+        <p class="subtitle">點擊課程勾選並輸入使用單位（1 單位 = <span id="unitMinText">20</span> 分鐘）</p>
       </div>
-      <button id="resetBtn" type="button" class="btn-reset">重設選擇</button>
+      <div class="header-actions">
+        <button id="toggleSettingsBtn" type="button" class="btn-secondary">⚙️ 綁定試算表</button>
+        <button id="resetBtn" type="button" class="btn-secondary">重設</button>
+      </div>
     </header>
 
-    <!-- 日期與備註區 -->
+    <!-- 綁定 Google Sheet API 面板 -->
+    <section id="settingsPanel" class="card settings-panel" aria-label="綁定試算表設定">
+      <label for="apiUrlInput" class="field-label">你的 Google Apps Script 網頁應用程式網址（/exec 結尾）</label>
+      <div class="settings-row">
+        <input
+          id="apiUrlInput"
+          type="url"
+          class="input-control"
+          placeholder="https://script.google.com/macros/s/.../exec"
+        />
+        <button id="saveApiBtn" type="button" class="btn-save">儲存並同步</button>
+        <button id="clearApiBtn" type="button" class="btn-secondary">清除</button>
+      </div>
+      <p style="font-size: 12px; color: var(--muted); margin: 8px 0 0;">
+        網址只會儲存在你這台手機的瀏覽器裡，不會傳給任何人。
+      </p>
+    </section>
+
     <section class="card section-gap" aria-label="使用日期與備註">
       <div class="meta-grid">
         <div class="field">
@@ -604,17 +483,11 @@
         </div>
         <div class="field">
           <label for="usageNote" class="field-label">備註（選填）</label>
-          <input
-            id="usageNote"
-            type="text"
-            class="input-control"
-            placeholder="例如：肩頸加強、美容師建議..."
-          />
+          <input id="usageNote" type="text" class="input-control" placeholder="例如：肩頸加強、美容師建議..." />
         </div>
       </div>
     </section>
 
-    <!-- 課程列表區 -->
     <section class="section-gap" aria-label="課程項目">
       <div class="list-header">
         <h2 class="list-title">課程項目（共 <span id="courseCountText">0</span> 項）</h2>
@@ -623,7 +496,6 @@
       <div id="courseList" class="course-grid"></div>
     </section>
 
-    <!-- 訊息預覽區 -->
     <section class="card" aria-label="登記訊息預覽">
       <div class="preview-header">
         <span class="field-label" style="margin-bottom: 0;">登記訊息預覽</span>
@@ -633,57 +505,62 @@
     </section>
   </main>
 
-  <!-- 底部固定統計列 -->
   <div class="bottom-bar">
     <div class="bottom-inner">
       <div class="stats-row">
         <div class="stat-item">
           <div class="stat-label">已選／扣除</div>
-          <div class="stat-value">
-            <span id="statItems">0</span> 項・<span id="statUnits" class="stat-accent">0</span> 單位
-          </div>
+          <div class="stat-value"><span id="statItems">0</span> 項・<span id="statUnits" class="stat-accent">0</span> 單位</div>
         </div>
         <div class="stat-item">
           <div class="stat-label">總時長</div>
-          <div class="stat-value">
-            <span id="statMinutes">0</span> 分 <span id="statHours" class="stat-sub">(0 hr)</span>
-          </div>
+          <div class="stat-value"><span id="statMinutes">0</span> 分 <span id="statHours" class="stat-sub">(0 hr)</span></div>
         </div>
         <div class="stat-item">
           <div class="stat-label">扣後總剩餘</div>
-          <div class="stat-value">
-            <span id="statRemaining">0</span> <span class="stat-sub">/ <span id="totalBaseText">0</span></span>
-          </div>
+          <div class="stat-value"><span id="statRemaining">0</span> <span class="stat-sub">/ <span id="totalBaseText">0</span></span></div>
         </div>
       </div>
-      <button id="copyBtn" type="button" class="btn-copy" disabled>複製登記訊息</button>
+      <div class="bottom-btns">
+        <button id="copyBtn" type="button" class="btn-copy" disabled>複製文字</button>
+        <button id="syncBtn" type="button" class="btn-sync" disabled>扣點並記錄</button>
+      </div>
     </div>
   </div>
 
-  <!-- Toast 提示 -->
-  <div id="toast" class="toast" role="status" aria-live="polite">已複製登記訊息</div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
     (function () {
       'use strict';
 
-      const UNIT_MINUTES = 20;
+      const STORAGE_KEY = 'she_spa_gas_url';
+      let unitMinutes = 20;
+      let initialTotalUnits = 0;
 
-      // 範例假資料（不含真實個人堂數；後續可改為從 Google Sheets 動態讀取）
-      const courses = [
+      const sampleCourses = [
         { id: 'sample-a', name: '範例課程 A', remaining: 10, selected: false, qty: 1 },
         { id: 'sample-b', name: '範例課程 B', remaining: 5, selected: false, qty: 1 }
       ];
 
-      const INITIAL_TOTAL_UNITS = courses.reduce((sum, item) => sum + item.remaining, 0);
+      let courses = sampleCourses.map((c) => ({ ...c }));
 
-      // DOM 元素
+      const statusBadgeEl = document.getElementById('statusBadge');
+      const statusLabelTextEl = document.getElementById('statusLabelText');
+      const unitMinTextEl = document.getElementById('unitMinText');
+      const toggleSettingsBtnEl = document.getElementById('toggleSettingsBtn');
+      const settingsPanelEl = document.getElementById('settingsPanel');
+      const apiUrlInputEl = document.getElementById('apiUrlInput');
+      const saveApiBtnEl = document.getElementById('saveApiBtn');
+      const clearApiBtnEl = document.getElementById('clearApiBtn');
+
       const courseListEl = document.getElementById('courseList');
       const usageDateEl = document.getElementById('usageDate');
       const usageNoteEl = document.getElementById('usageNote');
       const messagePreviewEl = document.getElementById('messagePreview');
       const previewBadgeEl = document.getElementById('previewBadge');
       const copyBtnEl = document.getElementById('copyBtn');
+      const syncBtnEl = document.getElementById('syncBtn');
       const resetBtnEl = document.getElementById('resetBtn');
       const toastEl = document.getElementById('toast');
 
@@ -698,30 +575,73 @@
 
       let toastTimer = null;
 
+      function getSavedUrl() {
+        return (localStorage.getItem(STORAGE_KEY) || '').trim();
+      }
+
       function getTodayLocalString() {
         const now = new Date();
-        const year = now.getFullYear();
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const day = String(now.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       }
 
       function showToast(text) {
         toastEl.textContent = text;
         toastEl.classList.add('show');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          toastEl.classList.remove('show');
-        }, 2100);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      async function loadFromSheet(url) {
+        if (!url) {
+          courses = sampleCourses.map((c) => ({ ...c }));
+          unitMinutes = 20;
+          statusBadgeEl.classList.remove('linked');
+          statusLabelTextEl.textContent = '尚未綁定試算表（範例模式）';
+          updateUI();
+          return;
+        }
+
+        statusLabelTextEl.textContent = '同步試算表中...';
+        try {
+          const res = await fetch(url);
+          const data = await res.json();
+          if (!data.ok) throw new Error('API 回傳失敗');
+
+          unitMinutes = Number(data.unitMinutes) || 20;
+          courses = (data.courses || []).map((c) => ({
+            id: String(c.id),
+            name: String(c.name),
+            remaining: Number(c.remaining) || 0,
+            selected: false,
+            qty: 1
+          }));
+
+          statusBadgeEl.classList.add('linked');
+          statusLabelTextEl.textContent = data.statusLabel || '已連線至你的 Google 試算表';
+          updateUI();
+          showToast('已同步最新課程堂數！');
+        } catch (err) {
+          statusBadgeEl.classList.remove('linked');
+          statusLabelTextEl.textContent = '連線失敗，請檢查 /exec 網址與部署權限';
+          showToast('讀取試算表失敗，請確認網址');
+        }
+      }
+
+      function updateUI() {
+        initialTotalUnits = courses.reduce((sum, item) => sum + item.remaining, 0);
+        unitMinTextEl.textContent = String(unitMinutes);
+        courseCountTextEl.textContent = String(courses.length);
+        initialTotalTextEl.textContent = String(initialTotalUnits);
+        totalBaseTextEl.textContent = String(initialTotalUnits);
+        renderCourses();
+        updateSummary();
       }
 
       function renderCourses() {
         courseListEl.innerHTML = '';
-
         courses.forEach((course) => {
           const card = document.createElement('div');
           card.className = `course-card${course.selected ? ' selected' : ''}`;
-          card.dataset.id = course.id;
 
           const top = document.createElement('div');
           top.className = 'course-top';
@@ -733,36 +653,30 @@
           checkbox.type = 'checkbox';
           checkbox.className = 'course-checkbox';
           checkbox.checked = course.selected;
-          checkbox.setAttribute('aria-label', `勾選 ${course.name}`);
 
           const textWrap = document.createElement('div');
           const nameDiv = document.createElement('div');
           nameDiv.className = 'course-name';
           nameDiv.textContent = course.name;
-
           const metaDiv = document.createElement('div');
           metaDiv.className = 'course-meta';
-          metaDiv.textContent = `剩餘 ${course.remaining} 單位（${course.remaining * UNIT_MINUTES} 分）`;
+          metaDiv.textContent = `剩餘 ${course.remaining} 單位（${course.remaining * unitMinutes} 分）`;
 
           textWrap.appendChild(nameDiv);
           textWrap.appendChild(metaDiv);
-
           left.appendChild(checkbox);
           left.appendChild(textWrap);
 
           const tag = document.createElement('span');
           tag.className = 'course-tag';
-          tag.textContent = course.selected ? '已選' : '20分/單位';
+          tag.textContent = course.selected ? '已選' : `${unitMinutes}分/單位`;
 
           top.appendChild(left);
           top.appendChild(tag);
 
           const panel = document.createElement('div');
           panel.className = 'qty-panel';
-
-          const qtyLabel = document.createElement('span');
-          qtyLabel.className = 'qty-label';
-          qtyLabel.innerHTML = `使用單位 <strong id="submin-${course.id}">（${course.qty * UNIT_MINUTES} 分）</strong>`;
+          panel.innerHTML = `<span class="qty-label">使用單位 <strong id="submin-${course.id}">（${course.qty * unitMinutes} 分）</strong></span>`;
 
           const controls = document.createElement('div');
           controls.className = 'qty-controls';
@@ -772,74 +686,62 @@
           decBtn.className = 'qty-btn';
           decBtn.textContent = '−';
           decBtn.disabled = course.qty <= 1;
-          decBtn.setAttribute('aria-label', `減少 ${course.name} 單位`);
 
           const qtyInput = document.createElement('input');
           qtyInput.type = 'number';
           qtyInput.className = 'qty-input';
           qtyInput.min = '1';
-          qtyInput.max = String(course.remaining);
+          qtyInput.max = String(Math.max(1, course.remaining));
           qtyInput.value = String(course.qty);
-          qtyInput.setAttribute('aria-label', `${course.name} 使用單位數`);
 
           const incBtn = document.createElement('button');
           incBtn.type = 'button';
           incBtn.className = 'qty-btn';
           incBtn.textContent = '＋';
           incBtn.disabled = course.qty >= course.remaining;
-          incBtn.setAttribute('aria-label', `增加 ${course.name} 單位`);
 
           controls.appendChild(decBtn);
           controls.appendChild(qtyInput);
           controls.appendChild(incBtn);
-
-          panel.appendChild(qtyLabel);
           panel.appendChild(controls);
 
           card.appendChild(top);
           card.appendChild(panel);
 
-          card.addEventListener('click', (event) => {
-            if (event.target.closest('.qty-controls')) return;
-            const nextSelected = event.target === checkbox ? checkbox.checked : !course.selected;
-            course.selected = nextSelected;
-            if (nextSelected && (course.qty < 1 || course.qty > course.remaining)) {
-              course.qty = 1;
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('.qty-controls')) return;
+            if (course.remaining <= 0) {
+              showToast('此課程已無剩餘單位');
+              return;
             }
+            course.selected = e.target === checkbox ? checkbox.checked : !course.selected;
             renderCourses();
             updateSummary();
           });
 
-          decBtn.addEventListener('click', (event) => {
-            event.stopPropagation();
+          decBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
             course.qty = Math.max(1, course.qty - 1);
             renderCourses();
             updateSummary();
           });
 
-          incBtn.addEventListener('click', (event) => {
-            event.stopPropagation();
+          incBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
             course.qty = Math.min(course.remaining, course.qty + 1);
             renderCourses();
             updateSummary();
           });
 
-          qtyInput.addEventListener('click', (event) => event.stopPropagation());
+          qtyInput.addEventListener('click', (e) => e.stopPropagation());
           qtyInput.addEventListener('input', () => {
-            const parsed = parseInt(qtyInput.value, 10);
-            if (Number.isNaN(parsed)) return;
-            course.qty = Math.max(1, Math.min(course.remaining, parsed));
-            const subEl = document.getElementById(`submin-${course.id}`);
-            if (subEl) subEl.textContent = `（${course.qty * UNIT_MINUTES} 分）`;
-            updateSummary();
-          });
-          qtyInput.addEventListener('blur', () => {
-            let parsed = parseInt(qtyInput.value, 10);
-            if (Number.isNaN(parsed) || parsed < 1) parsed = 1;
-            if (parsed > course.remaining) parsed = course.remaining;
-            course.qty = parsed;
-            renderCourses();
-            updateSummary();
+            const p = parseInt(qtyInput.value, 10);
+            if (!Number.isNaN(p)) {
+              course.qty = Math.max(1, Math.min(course.remaining, p));
+              const subEl = document.getElementById(`submin-${course.id}`);
+              if (subEl) subEl.textContent = `（${course.qty * unitMinutes} 分）`;
+              updateSummary();
+            }
           });
 
           courseListEl.appendChild(card);
@@ -849,126 +751,129 @@
       function buildMessage() {
         const selected = courses.filter((c) => c.selected);
         if (selected.length === 0) return '';
-
         const dateStr = usageDateEl.value || getTodayLocalString();
         const noteStr = usageNoteEl.value.trim();
-        const itemsText = selected
-          .map((c) => `${c.name} ${c.qty} 單位（${c.qty * UNIT_MINUTES} 分）`)
-          .join('、');
-
-        let msg = `${dateStr} 她境 SPA 使用：${itemsText}`;
-        if (noteStr) {
-          msg += `；備註：${noteStr}`;
-        }
-        return msg;
+        const itemsText = selected.map((c) => `${c.name} ${c.qty} 單位（${c.qty * unitMinutes} 分）`).join('、');
+        return `${dateStr} 她境 SPA 使用：${itemsText}${noteStr ? `；備註：${noteStr}` : ''}`;
       }
 
       function updateSummary() {
         const selected = courses.filter((c) => c.selected);
-        const itemCount = selected.length;
         const totalUnits = selected.reduce((sum, c) => sum + c.qty, 0);
-        const totalMinutes = totalUnits * UNIT_MINUTES;
+        const totalMinutes = totalUnits * unitMinutes;
         const hours = (totalMinutes / 60).toFixed(totalMinutes % 60 === 0 ? 0 : 1);
-        const remainingTotal = Math.max(0, INITIAL_TOTAL_UNITS - totalUnits);
 
-        statItemsEl.textContent = String(itemCount);
+        statItemsEl.textContent = String(selected.length);
         statUnitsEl.textContent = String(totalUnits);
         statMinutesEl.textContent = String(totalMinutes);
         statHoursEl.textContent = `(${hours} hr)`;
-        statRemainingEl.textContent = String(remainingTotal);
+        statRemainingEl.textContent = String(Math.max(0, initialTotalUnits - totalUnits));
 
-        const message = buildMessage();
-        if (message) {
-          messagePreviewEl.textContent = message;
+        const msg = buildMessage();
+        const hasUrl = Boolean(getSavedUrl());
+        if (msg) {
+          messagePreviewEl.textContent = msg;
           messagePreviewEl.classList.add('active');
-          previewBadgeEl.textContent = `共 ${itemCount} 項・${totalUnits} 單位`;
+          previewBadgeEl.textContent = `共 ${selected.length} 項・${totalUnits} 單位`;
           previewBadgeEl.classList.add('active');
           copyBtnEl.disabled = false;
+          syncBtnEl.disabled = !hasUrl;
         } else {
           messagePreviewEl.textContent = '請先勾選上方至少一項課程。';
           messagePreviewEl.classList.remove('active');
           previewBadgeEl.textContent = '尚未選擇';
           previewBadgeEl.classList.remove('active');
           copyBtnEl.disabled = true;
+          syncBtnEl.disabled = true;
         }
       }
 
       async function copyMessage() {
         const message = buildMessage();
         if (!message) return;
-
-        let copied = false;
         try {
-          const textarea = document.createElement('textarea');
-          textarea.value = message;
-          textarea.setAttribute('readonly', '');
-          textarea.style.position = 'fixed';
-          textarea.style.left = '-9999px';
-          textarea.style.opacity = '0';
-          document.body.appendChild(textarea);
-          textarea.select();
-          textarea.setSelectionRange(0, textarea.value.length);
-          copied = document.execCommand('copy');
-          document.body.removeChild(textarea);
+          await navigator.clipboard.writeText(message);
+          showToast('已複製登記訊息！');
         } catch (e) {
-          copied = false;
-        }
-
-        if (!copied && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          try {
-            await navigator.clipboard.writeText(message);
-            copied = true;
-          } catch (e) {
-            copied = false;
-          }
-        }
-
-        if (copied) {
-          showToast('已複製登記訊息，可直接貼上！');
-        } else {
           showToast('複製受限，請手動選取預覽文字複製');
         }
       }
 
-      function resetAll() {
-        courses.forEach((c) => {
-          c.selected = false;
-          c.qty = 1;
-        });
+      async function submitToSheet() {
+        const url = getSavedUrl();
+        const selected = courses.filter((c) => c.selected);
+        if (!url || selected.length === 0) return;
+
+        syncBtnEl.disabled = true;
+        syncBtnEl.textContent = '寫入中...';
+        try {
+          const payload = {
+            date: usageDateEl.value || getTodayLocalString(),
+            note: usageNoteEl.value.trim(),
+            items: selected.map((c) => ({ id: c.id, name: c.name, qty: c.qty }))
+          };
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error('寫入失敗');
+
+          usageNoteEl.value = '';
+          showToast('扣點成功，已寫入你的試算表！');
+          await loadFromSheet(url);
+        } catch (err) {
+          showToast('寫入失敗，請檢查網路或 API 權限');
+        } finally {
+          syncBtnEl.textContent = '扣點並記錄';
+        }
+      }
+
+      toggleSettingsBtnEl.addEventListener('click', () => {
+        settingsPanelEl.classList.toggle('open');
+        apiUrlInputEl.value = getSavedUrl();
+      });
+
+      saveApiBtnEl.addEventListener('click', () => {
+        const url = apiUrlInputEl.value.trim();
+        if (!url.includes('/exec')) {
+          showToast('請貼上以 /exec 結尾的網址');
+          return;
+        }
+        localStorage.setItem(STORAGE_KEY, url);
+        settingsPanelEl.classList.remove('open');
+        loadFromSheet(url);
+      });
+
+      clearApiBtnEl.addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        apiUrlInputEl.value = '';
+        settingsPanelEl.classList.remove('open');
+        loadFromSheet('');
+        showToast('已清除綁定，切換回範例模式');
+      });
+
+      copyBtnEl.addEventListener('click', copyMessage);
+      syncBtnEl.addEventListener('click', submitToSheet);
+      resetBtnEl.addEventListener('click', () => {
+        courses.forEach((c) => { c.selected = false; c.qty = 1; });
         usageDateEl.value = getTodayLocalString();
         usageNoteEl.value = '';
         renderCourses();
         updateSummary();
-        showToast('已重設所有選擇');
-      }
-
-      copyBtnEl.addEventListener('click', copyMessage);
-      resetBtnEl.addEventListener('click', resetAll);
+      });
       usageDateEl.addEventListener('change', updateSummary);
       usageNoteEl.addEventListener('input', updateSummary);
 
-      function init() {
-        if (!usageDateEl.value) {
-          usageDateEl.value = getTodayLocalString();
-        }
-        courseCountTextEl.textContent = String(courses.length);
-        initialTotalTextEl.textContent = String(INITIAL_TOTAL_UNITS);
-        totalBaseTextEl.textContent = String(INITIAL_TOTAL_UNITS);
-        renderCourses();
-        updateSummary();
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
+      usageDateEl.value = getTodayLocalString();
+      const savedUrl = getSavedUrl();
+      if (savedUrl) {
+        loadFromSheet(savedUrl);
       } else {
-        init();
+        updateUI();
       }
     })();
-  </script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(console.error);
-    }
   </script>
 </body>
 </html>
