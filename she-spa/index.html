@@ -616,8 +616,50 @@
         toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
       }
 
-      async function loadFromSheet(url) {
+      // 暫存：先顯示上次的資料，再到試算表拿最新的
+      const CACHE_KEY = 'she_spa_cache_v1';
+      let isStale = false; // true = 畫面上是舊資料，不可扣點或刪除
+      let loadSeq = 0;
+
+      function readCache(url) {
+        try {
+          const cache = JSON.parse(localStorage.getItem(CACHE_KEY));
+          return cache && cache.url === url ? cache.data : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function writeCache(url, data) {
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ url, data }));
+        } catch (e) { /* 存不了就不暫存 */ }
+      }
+
+      function applyData(data) {
+        const picked = new Map(courses.filter((c) => c.selected).map((c) => [c.id, c.qty]));
+        unitMinutes = Number(data.unitMinutes) || 20;
+        courses = (data.courses || []).map((c) => {
+          const id = String(c.id);
+          const remaining = Number(c.remaining) || 0;
+          return {
+            id,
+            name: String(c.name),
+            remaining,
+            selected: picked.has(id) && remaining > 0, // 更新時保留已勾選的
+            qty: Math.max(1, Math.min(picked.get(id) || 1, remaining))
+          };
+        }).filter((c) => c.remaining > 0); // 剩 0 單位的課程不顯示
+        updateUI();
+        if (Array.isArray(data.logs)) renderLogs(data.logs, '目前沒有紀錄。');
+        else renderLogs([], '請先更新 Apps Script 才能顯示紀錄。');
+      }
+
+      async function loadFromSheet(url, useCache) {
+        const seq = ++loadSeq;
         if (!url) {
+          isStale = false;
+          try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
           courses = sampleCourses.map((c) => ({ ...c }));
           unitMinutes = 20;
           statusBadgeEl.classList.remove('linked');
@@ -627,32 +669,30 @@
           return;
         }
 
-        statusLabelTextEl.textContent = '同步試算表中...';
+        isStale = true;
+        const cached = useCache ? readCache(url) : null;
+        if (cached) applyData(cached);
+        else updateSummary();
+        statusLabelTextEl.textContent = cached ? '更新中…（先顯示上次資料）' : '同步試算表中...';
+
         try {
           const res = await fetch(url);
           const data = await res.json();
           if (!data.ok) throw new Error('API 回傳失敗');
+          if (seq !== loadSeq) return; // 已經有更新的請求
 
-          unitMinutes = Number(data.unitMinutes) || 20;
-          courses = (data.courses || []).map((c) => ({
-            id: String(c.id),
-            name: String(c.name),
-            remaining: Number(c.remaining) || 0,
-            selected: false,
-            qty: 1
-          })).filter((c) => c.remaining > 0); // 剩 0 單位的課程不顯示
-
+          isStale = false;
+          applyData(data);
+          writeCache(url, data);
           statusBadgeEl.classList.add('linked');
           statusLabelTextEl.textContent = data.statusLabel || '已連線至你的 Google 試算表';
-          updateUI();
-          if (Array.isArray(data.logs)) renderLogs(data.logs, '目前沒有紀錄。');
-          else renderLogs([], '請先更新 Apps Script 才能顯示紀錄。');
           showToast('已同步最新課程堂數！');
         } catch (err) {
+          if (seq !== loadSeq) return;
           statusBadgeEl.classList.remove('linked');
-          statusLabelTextEl.textContent = '連線失敗，請檢查 /exec 網址與部署權限';
-          renderLogs([], '讀不到紀錄。');
-          showToast('讀取試算表失敗，請確認網址');
+          statusLabelTextEl.textContent = '連線失敗，畫面可能是舊資料，請重新打開';
+          if (!cached) renderLogs([], '讀不到紀錄。');
+          showToast('讀取試算表失敗，請確認網路或網址');
         }
       }
 
@@ -872,6 +912,10 @@
 
         // 第一次點：變成「確認刪除」；第二次點：真的刪除
         btn.addEventListener('click', () => {
+          if (isStale) {
+            showToast('資料更新中，請稍候');
+            return;
+          }
           if (!btn.classList.contains('armed')) {
             btn.classList.add('armed');
             btn.textContent = '確認刪除';
@@ -933,13 +977,13 @@
         statHoursEl.textContent = `(${hours} hr)`;
         statRemainingEl.textContent = String(Math.max(0, initialTotalUnits - totalUnits));
 
-        syncBtnEl.disabled = selected.length === 0 || !getSavedUrl();
+        syncBtnEl.disabled = isStale || selected.length === 0 || !getSavedUrl();
       }
 
       async function submitToSheet() {
         const url = getSavedUrl();
         const selected = courses.filter((c) => c.selected);
-        if (!url || selected.length === 0) return;
+        if (isStale || !url || selected.length === 0) return;
 
         // 第一次點：變成「確認扣點」；第二次點：真的寫入
         if (!syncArmedAt) {
@@ -1016,7 +1060,7 @@
       usageDateEl.value = getTodayLocalString();
       const savedUrl = getSavedUrl();
       if (savedUrl) {
-        loadFromSheet(savedUrl);
+        loadFromSheet(savedUrl, true);
       } else {
         updateUI();
       }
